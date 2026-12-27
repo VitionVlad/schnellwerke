@@ -44,7 +44,7 @@ var<private> far : f32;
 
 fn WorldPosFromDepth(depth : f32, uv : vec2f, inversemat : mat4x4f) -> vec3f
 {
-    let clipSpacePosition = vec4f((uv * 2.0f) - vec2f(1.0f), depth, 1.0f);
+    let clipSpacePosition = vec4f(vec2f((uv.x * 2.0f) - 1.0f, 1.0f - (uv.y * 2.0f)), depth, 1.0f);
     var viewSpacePosition = inversemat * clipSpacePosition;
     viewSpacePosition /= vec4f(viewSpacePosition.w);
     return viewSpacePosition.xyz;
@@ -120,7 +120,7 @@ fn shadowCoord(idx : i32, P : vec3f) -> vec4f
 {
     let s = smi.shadowViews[idx] * vec4f(P, 1.0f);
     let iw = 1.0f / s.w;
-    return vec4f(((s.xy * iw) * 0.5f) + vec2f(0.5f), s.z * iw, s.w);
+    return vec4f((s.x * iw * 0.5f) + 0.5f, 0.5f - (s.y * iw * 0.5f), s.z * iw, s.w);
 }
 
 fn shadowFrustumMask(sc : vec4f, positional : bool) -> f32
@@ -142,7 +142,7 @@ fn shadowFrustumMask(sc : vec4f, positional : bool) -> f32
     var _322 : bool;
     if (!_314)
     {
-        _322 = (sc.z < (-1.0f));
+        _322 = (sc.z < 0.0f);
     }
     else
     {
@@ -357,7 +357,6 @@ fn PBR(norm : vec3f, albedo : vec3f, metallic : f32, roughness : ptr<function, f
     var color = (ambient + Lo) + fog;
     let param_23 = color * 1.0f;
     color = ACESFilm(param_23);
-    color = pow(color, vec3f(0.4545454680919647216796875f));
     let param_24 = gl_FragCoord.xy + vec2f(5.0f, 11.0f);
     color += vec3f((interleavedGradientNoise(param_24) - 0.5f) / 255.0f);
     return color;
@@ -367,9 +366,9 @@ fn frag_main()
 {
     near = 0.100000001490116119384765625f;
     far = 100.0f;
-    let uv = vec2f(fuv.x, 1.0f - fuv.y);
+    let uv = fuv;
     let d = textureSampleLevel(defferedDepthTexture, attachmentSampler, uv, 0, 0);
-    var albedo = pow(textureSample(defferedTexture, attachmentSampler, vec3f(uv, 0.0f).xy, i32(round(vec3f(uv, 0.0f).z))).xyz, vec3f(2.2000000476837158203125f));
+    var albedo = textureSample(defferedTexture, attachmentSampler, vec3f(uv, 0.0f).xy, i32(round(vec3f(uv, 0.0f).z))).xyz;
     let rma = textureSample(defferedTexture, attachmentSampler, vec3f(uv, 1.0f).xy, i32(round(vec3f(uv, 1.0f).z)));
     let normal = textureSample(defferedTexture, attachmentSampler, vec3f(uv, 2.0f).xy, i32(round(vec3f(uv, 2.0f).z))).xyz;
     let param = d;

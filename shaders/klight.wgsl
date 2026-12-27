@@ -49,7 +49,7 @@ fn get_raydir(uv : vec2f, fov : f32, camForward : ptr<function, vec3f>, camRight
     let worldUp = vec3f(0.0f, 1.0f, 0.0f);
     (*camRight) = normalize(cross((*camForward), worldUp));
     (*camUp) = normalize(cross((*camRight), (*camForward)));
-    let screen = (uv * 2.0f) - vec2f(1.0f);
+    let screen = vec2f((uv.x * 2.0f) - 1.0f, 1.0f - (uv.y * 2.0f));
     let aspect = mi.resolutions.x / mi.resolutions.y;
     let tansHalfFov = tan(radians(fov) * 0.5f);
     return normalize(((*camForward) + ((((*camRight) * screen.x) * aspect) * tansHalfFov)) + (((*camUp) * screen.y) * tansHalfFov));
@@ -201,7 +201,7 @@ fn voxelRaycast(rayOrigin : ptr<function, vec3f>, rayDir : vec3f, outn : ptr<fun
 
 fn frag_main()
 {
-    let uv = vec2f(fuv.x, 1.0f - fuv.y);
+    let uv = fuv;
     let fovDeg = dmi.deffrot[0].w;
     var rayOrigin = dmi.deffpos[0].xyz;
     let param = uv;

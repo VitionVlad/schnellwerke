@@ -37,7 +37,6 @@ fn vert_main()
     fctg = ctg;
     fnormal = (mi.r * vec4f(normal, 1.0f)).xyz;
     gl_Position = dmi.defferedView * fpos;
-    gl_Position.z = 2.0f * gl_Position.z - gl_Position.w;
 }
 
 struct SPIRV_Cross_Input

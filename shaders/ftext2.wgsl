@@ -56,7 +56,6 @@ fn frag_main()
 {
     let luv = vec2f(uv.x, uv.y);
     var screen_uv = gl_FragCoord.xy / mi.resolutions.xy;
-    screen_uv.y = 1.0f - screen_uv.y;
     let param = screen_uv;
     let texel_color_behind = SampleRT(param);
     let param_1 = screen_uv;
@@ -66,6 +65,8 @@ fn frag_main()
     {
         mix_factor = 0.125f;
     }
+    let texUV = vec2f((uv.x / mi.addinfo.x) + ((1.0f / mi.addinfo.x) * mi.addinfo.y), uv.y);
+    let imageColor = textureSample(texTexture, imageSampler, texUV, 0).xyz;
     let _111 = mi.addinfo.z > 0.0f;
     var _118 : bool;
     if (_111)
@@ -78,19 +79,19 @@ fn frag_main()
     }
     if (_118)
     {
-        let main_color = pow(vec3f(1.0f) - textureSample(texTexture, imageSampler, vec3f((uv.x / mi.addinfo.x) + ((1.0f / mi.addinfo.x) * mi.addinfo.y), -uv.y, 0.0f).xy, i32(round(vec3f((uv.x / mi.addinfo.x) + ((1.0f / mi.addinfo.x) * mi.addinfo.y), -uv.y, 0.0f).z))).xyz, vec3f(2.2000000476837158203125f));
+        let main_color = vec3f(1.0f) - imageColor;
         outColor = vec4f(mix(texel_color_behind, main_color, vec3f(mix_factor)), 1.0f);
     }
     else
     {
         if (mi.addinfo.z > 10.0f)
         {
-            let main_color_1 = pow(textureSample(texTexture, imageSampler, vec3f((uv.x / mi.addinfo.x) + ((1.0f / mi.addinfo.x) * mi.addinfo.y), -uv.y, 0.0f).xy, i32(round(vec3f((uv.x / mi.addinfo.x) + ((1.0f / mi.addinfo.x) * mi.addinfo.y), -uv.y, 0.0f).z))).xyz, vec3f(2.2000000476837158203125f)) / vec3f(16.0f);
+            let main_color_1 = imageColor / vec3f(16.0f);
             outColor = vec4f(mix(texel_color_behind, main_color_1, vec3f(mix_factor)), 1.0f);
         }
         else
         {
-            let main_color_2 = pow(textureSample(texTexture, imageSampler, vec3f((uv.x / mi.addinfo.x) + ((1.0f / mi.addinfo.x) * mi.addinfo.y), -uv.y, 0.0f).xy, i32(round(vec3f((uv.x / mi.addinfo.x) + ((1.0f / mi.addinfo.x) * mi.addinfo.y), -uv.y, 0.0f).z))).xyz, vec3f(2.2000000476837158203125f));
+            let main_color_2 = imageColor;
             outColor = vec4f(mix(texel_color_behind, main_color_2, vec3f(mix_factor)), 1.0f);
         }
     }

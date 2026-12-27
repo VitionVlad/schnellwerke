@@ -43,14 +43,15 @@ var<private> outColor : vec4f;
 
 fn frag_main()
 {
+    let imageColor = textureSample(texTexture, imageSampler, uv, 0).xyz;
     if (mi.addinfo.z > 0.0f)
     {
-        var op = pow(textureSample(texTexture, imageSampler, vec3f(uv.x, 1.0f - uv.y, 0.0f).xy, i32(round(vec3f(uv.x, 1.0f - uv.y, 0.0f).z))).xyz, vec3f(2.2000000476837158203125f)) / vec3f(16.0f);
+        var op = imageColor / vec3f(16.0f);
         outColor = vec4f(op, 1.0f);
     }
     else
     {
-        let op_1 = pow(textureSample(texTexture, imageSampler, vec3f(uv.x, 1.0f - uv.y, 0.0f).xy, i32(round(vec3f(uv.x, 1.0f - uv.y, 0.0f).z))).xyz, vec3f(2.2000000476837158203125f));
+        let op_1 = imageColor;
         outColor = vec4f(op_1, 1.0f);
     }
 }

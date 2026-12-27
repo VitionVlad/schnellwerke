@@ -56,7 +56,6 @@ fn frag_main()
 {
     let luv = vec2f(uv.x, uv.y);
     var screen_uv = gl_FragCoord.xy / mi.resolutions.xy;
-    screen_uv.y = 1.0f - screen_uv.y;
     let param = screen_uv;
     let texel_color_behind = SampleRT(param);
     let param_1 = screen_uv;
@@ -68,12 +67,12 @@ fn frag_main()
     }
     if (mi.addinfo.z > 0.0f)
     {
-        let op = pow(textureSample(texTexture, imageSampler, vec3f(uv.x, -uv.y, 0.0f).xy, i32(round(vec3f(uv.x, -uv.y, 0.0f).z))).xyz, vec3f(2.2000000476837158203125f)) / vec3f(16.0f);
+        let op = textureSample(texTexture, imageSampler, uv, 0).xyz / vec3f(16.0f);
         outColor = vec4f(mix(texel_color_behind, op, vec3f(mix_factor)), 1.0f);
     }
     else
     {
-        let op_1 = pow(textureSample(texTexture, imageSampler, vec3f(uv.x, -uv.y, 0.0f).xy, i32(round(vec3f(uv.x, -uv.y, 0.0f).z))).xyz, vec3f(2.2000000476837158203125f));
+        let op_1 = textureSample(texTexture, imageSampler, uv, 0).xyz;
         outColor = vec4f(mix(texel_color_behind, op_1, vec3f(mix_factor)), 1.0f);
     }
 }

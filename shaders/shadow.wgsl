@@ -27,7 +27,6 @@ var<private> ctg : vec3f;
 fn vert_main()
 {
     gl_Position = (((ubo.view * mi.t) * mi.r) * mi.s) * vec4f(pos.x, pos.y, pos.z, 1.0f);
-    gl_Position.z = 2.0f * gl_Position.z - gl_Position.w;
 }
 
 struct SPIRV_Cross_Input

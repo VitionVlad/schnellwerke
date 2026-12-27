@@ -53,19 +53,21 @@ fn frag_main()
     {
         _28 = _21;
     }
+    let texUV = vec2f((uv.x / mi.addinfo.x) + ((1.0f / mi.addinfo.x) * mi.addinfo.y), uv.y);
+    let imageColor = textureSample(texTexture, imageSampler, texUV, 0).xyz;
     if (_28)
     {
-        outColor = vec4f(pow(vec3f(1.0f) - textureSample(texTexture, imageSampler, vec3f((uv.x / mi.addinfo.x) + ((1.0f / mi.addinfo.x) * mi.addinfo.y), -uv.y, 0.0f).xy, i32(round(vec3f((uv.x / mi.addinfo.x) + ((1.0f / mi.addinfo.x) * mi.addinfo.y), -uv.y, 0.0f).z))).xyz, vec3f(2.2000000476837158203125f)), 1.0f);
+        outColor = vec4f(vec3f(1.0f) - imageColor, 1.0f);
     }
     else
     {
         if (mi.addinfo.z > 10.0f)
         {
-            outColor = vec4f(pow(textureSample(texTexture, imageSampler, vec3f((uv.x / mi.addinfo.x) + ((1.0f / mi.addinfo.x) * mi.addinfo.y), -uv.y, 0.0f).xy, i32(round(vec3f((uv.x / mi.addinfo.x) + ((1.0f / mi.addinfo.x) * mi.addinfo.y), -uv.y, 0.0f).z))).xyz, vec3f(2.2000000476837158203125f)) / vec3f(16.0f), 1.0f);
+            outColor = vec4f(imageColor / vec3f(16.0f), 1.0f);
         }
         else
         {
-            outColor = vec4f(pow(textureSample(texTexture, imageSampler, vec3f((uv.x / mi.addinfo.x) + ((1.0f / mi.addinfo.x) * mi.addinfo.y), -uv.y, 0.0f).xy, i32(round(vec3f((uv.x / mi.addinfo.x) + ((1.0f / mi.addinfo.x) * mi.addinfo.y), -uv.y, 0.0f).z))).xyz, vec3f(2.2000000476837158203125f)), 1.0f);
+            outColor = vec4f(imageColor, 1.0f);
         }
     }
 }

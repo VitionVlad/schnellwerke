@@ -39,11 +39,11 @@ var<private> ctg : vec3f;
 
 fn vert_main()
 {
-    fuv = uv;
+    fuv = vec2f(uv.x, 1.0f - uv.y);
     let fpos = ((mi.t * mi.r) * mi.s) * vec4f(pos, 1.0f);
     opos = fpos.xyz;
     gl_Position = vec4f(((fpos.x / mi.resolutions.x) * 2.0f) - 1.0f, ((fpos.y / mi.resolutions.y) * 2.0f) - 1.0f, fpos.z, fpos.w);
-    gl_Position.z = 2.0f * gl_Position.z - gl_Position.w;
+    gl_Position.y = -gl_Position.y;
 }
 
 struct SPIRV_Cross_Input

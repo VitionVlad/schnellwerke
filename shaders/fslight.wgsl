@@ -66,7 +66,7 @@ fn get_raydir(uv : vec2f, fov : f32, camForward : ptr<function, vec3f>, camRight
     let worldUp = vec3f(0.0f, 1.0f, 0.0f);
     (*camRight) = normalize(cross((*camForward), worldUp));
     (*camUp) = normalize(cross((*camRight), (*camForward)));
-    let screen = (uv * 2.0f) - vec2f(1.0f);
+    let screen = vec2f((uv.x * 2.0f) - 1.0f, 1.0f - (uv.y * 2.0f));
     let aspect = mi.resolutions.x / mi.resolutions.y;
     let tanHalfFov = tan(radians(fov) * 0.5f);
     return normalize(((*camForward) + ((((*camRight) * screen.x) * aspect) * tanHalfFov)) + (((*camUp) * screen.y) * tanHalfFov));
@@ -79,7 +79,7 @@ fn SampleDepth(uv : vec2f) -> f32
 
 fn WorldPosFromDepth(depth : f32, uv : vec2f, inversemat : mat4x4f) -> vec3f
 {
-    let clip = vec4f((uv * 2.0f) - vec2f(1.0f), depth, 1.0f);
+    let clip = vec4f(vec2f((uv.x * 2.0f) - 1.0f, 1.0f - (uv.y * 2.0f)), depth, 1.0f);
     let world = inversemat * clip;
     return world.xyz / vec3f(world.w);
 }
@@ -107,7 +107,7 @@ fn ShadowProject(worldPos : vec3f, si : i32, depthBias : f32, pcfRadius : i32) -
     {
         return 0.0f;
     }
-    let uv = (ndc.xy * 0.5f) + vec2f(0.5f);
+    let uv = vec2f((ndc.x * 0.5f) + 0.5f, 0.5f - (ndc.y * 0.5f));
     let edgeDist = min(uv, vec2f(1.0f) - uv);
     let fade = smoothstep(0.0f, 0.039999999105930328369140625f, min(edgeDist.x, edgeDist.y));
     if (fade <= 0.0f)
@@ -478,14 +478,14 @@ fn RayDirToUV(rayDir : vec3f, camForward : vec3f, camRight : vec3f, camUp : vec3
     let d = dot(rayDir, camForward);
     let x = dot(rayDir, camRight) / ((d * aspect) * tanHalfFov);
     let y = dot(rayDir, camUp) / (d * tanHalfFov);
-    return (vec2f(x, y) * 0.5f) + vec2f(0.5f);
+    return vec2f((x * 0.5f) + 0.5f, 0.5f - (y * 0.5f));
 }
 
 fn WorldPosToUVDepth(worldPos : vec3f, mvp : mat4x4f) -> vec3f
 {
     let clip = mvp * vec4f(worldPos, 1.0f);
     let ndc = clip.xyz / vec3f(clip.w);
-    return vec3f((ndc.xy * 0.5f) + vec2f(0.5f), ndc.z);
+    return vec3f((ndc.x * 0.5f) + 0.5f, 0.5f - (ndc.y * 0.5f), ndc.z);
 }
 
 fn voxelRaycast(rayOrigin : ptr<function, vec3f>, rayDir : vec3f, outn : ptr<function, vec3f>) -> vec4f
@@ -634,7 +634,7 @@ fn voxelRaycast(rayOrigin : ptr<function, vec3f>, rayDir : vec3f, outn : ptr<fun
 
 fn voxelplusssrt() -> vec3f
 {
-    let uv = vec2f(fuv.x, 1.0f - fuv.y);
+    let uv = fuv;
     let fovDeg = dmi.deffrot[0].w;
     let aspect = mi.resolutions.x / mi.resolutions.y;
     let param = uv;
@@ -914,7 +914,7 @@ fn voxelplusssrt() -> vec3f
 
 fn frag_main()
 {
-    let uv = vec2f(fuv.x, 1.0f - fuv.y);
+    let uv = fuv;
     let param = uv;
     let hlighted = SampleMaterial(param).w > 0.100000001490116119384765625f;
     let param_1 = uv;

@@ -57,7 +57,7 @@ fn edge(v : f32, th : f32) -> f32
 
 fn frag_main()
 {
-    let base = pow(textureSample(texTexture, imageSampler, vec3f(uv.x, 1.0f - uv.y, 0.0f).xy, i32(round(vec3f(uv.x, 1.0f - uv.y, 0.0f).z))).xyz, vec3f(2.2000000476837158203125f)) / vec3f(16.0f);
+    let base = textureSample(texTexture, imageSampler, uv, 0).xyz / 4.0;
     let t = mi.rtinfo.x;
     let cps = clamp(mi.rtinfo.y / 2000.0f, 0.0f, 1.0f);
     let fps = clamp(mi.rtinfo.z / 2000.0f, 0.0f, 1.0f);
