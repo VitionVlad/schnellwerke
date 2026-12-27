@@ -1,28 +1,28 @@
-# <p align="center"> <img src="https://github.com/VitionVlad/schnellwerke/blob/main/assets/logo_long.png"> </p>
+# <img width="1904" height="356" alt="bannerw" align="center" src="https://github.com/user-attachments/assets/932fe5e0-a0c4-401c-9c30-9a36cfe53e03" />  
 Writing advanced 3D or 2D applications can be an exciting challenge, but it often becomes complex when dealing with the details of porting or ensuring the application works seamlessly on the web. To address these challenges, I developed my own 3D graphics engine, Schnellwerke, designed specifically for the web, and later for native apps, Schnellwerke native.  
 The core idea behind Schnellwerke is to maximize performance by leveraging WebAssembly and WebGPU technologies while optimizing the engine’s internal architecture for efficiency. It takes into account various crucial details to ensure high performance and smooth functionality across platforms.  
 ⚠️ The engine requires WebGPU and WebAssembly support to function!  
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/f56b7883-3ece-4b4e-a722-f2f78edd268a" />
+<img width="1408" height="881" alt="Captură de ecran din 2026-12-27 la 23 17 26" src="https://github.com/user-attachments/assets/f29509f6-542f-4110-a125-07211b2d8431" />  
 # <p align="center"> Structure  </p>
-Version 3.5 introduced a restructured system focused on more efficient resource usage. Now, textures, shaders, and models are no longer bound to individual objects—they can be shared across multiple objects.
-This is especially useful for textures, as it eliminates unnecessary duplication. Instead of loading the same texture for each object (which leads to increased memory consumption), a single shared texture is used, significantly reducing memory usage.  
-<p align="center"><img width="602" height="622" alt="Diagramă fără titlu-Pagină-1 drawio" src="https://github.com/user-attachments/assets/3e6b3ecf-67af-4a25-8325-e272f89e98dd" /> </p>
-and the strucutre itself:  
+Version 4.0 focuses on some major changes in engine work in the back, in this way one of the most important and notorious change is multithreading, whole rendering is now handled by a separate thread, rendering itself at this point is separated into a few threads, each of them working with data coresponding to their render pass and the strucutre itself:  
 
 ```rust
 pub struct Engine{
     pub render: Render,
     pub audio: AudioEngine,
     pub control: Control,
-    pub cameras: [Camera; 10],
+    pub cameras: Vec<Camera>,
     pub used_camera_count: u32,
-    pub lights: [Light; 100],
+    pub lights: Vec<Light>,
     pub used_light_count: u32,
     pub physics_tick: u32,
-    pub times_to_calculate_physics: u32,
     pub obj_ph: Vec<PhysicsObject>,
-    pub fps: u32,
+    pub forces: Vec<Option<force::Force>>,
+    pub cpu_fps: u32,
+    pub gpu_fps: u32,
     pub primary_camera: usize,
+    pub object_object_interaction: bool,
+    pub logic_frametime: f64,
 }
 ```
 
@@ -33,7 +33,7 @@ let mut eng = Engine::new();
 
 ...
 
-render_loop(Closure::new(move || {
+logic_loop(Closure::new(move || {
 eng.work();
 
 ...
@@ -41,9 +41,7 @@ eng.work();
 }));
 ```
 
-Objects as was earlier mentioned didnt change that much, as shown in this diagram:  
-<p align="center"><img width="621" height="382" alt="Diagramă fără titlu-Pagină-2 drawio" src="https://github.com/user-attachments/assets/3104494d-1da7-40af-9cfe-adc1047312b2" /></p>
-and objects structure itself:  
+Here is also object structure:   
 
 ```rust
 pub struct Object{
@@ -142,15 +140,29 @@ pub struct Scene{
 Also it is possible now to load whole scene from a GLTF (or binary GLB) file.  
 
 # <p align="center"> Render </p>
-Rendering in Schnellwerke 3 is based on the Gauss component, which handles all interaction with the WebGPU API, as well as managing input and other operations.  
-The main rendering approach is deferred rendering, although you're free to rewrite the shaders yourself and use traditional forward rendering instead.  
-Below is a diagram that represents the entire rendering process.  
-<p align="center"><img width="1577" height="2421" alt="image" src="https://github.com/user-attachments/assets/4be25bfc-fdc7-47ee-9496-b21be07c792c" /></p>  
-This demo also showcase the rendering of transparent objects, which is significantly more difficult in a deferred rendering approach.  
+Rendering in Schnellwerke 4.0 is based on the Gauss component, which handles all interaction with the WebGPU, as well as managing input and other operations.
+Version 4.0 includes some major changes in how engine render image, all of this to achive one very interesting goal: Software raytracing, or maybe more precise, something similar to Unreal Engine Lumen or CryEngine SVOGI, my realization being mostly similar with CryTek one, since i am using a voxel grid to make a scene aproximation, save this in a file (.pak3 extension), and later usage, shader is doing DDA inside this voxel grid, giving noisy, yet realistic lighting output with all effects that raytracing give, like indirect lighting, color bounces and other. 
+<img width="1408" height="881" alt="Captură de ecran din 2026-12-27 la 23 17 15" src="https://github.com/user-attachments/assets/a7d09112-a24e-4934-88c8-27e829666e9f" />  
+In this screenshot you can clearly see how indirect lighitng works in scene with poorly iluminated regions. Shadows are still done via shadowmaps. This scene uses a voxel representation with a voxel size 0.1 units and whole voxelized scene use about ~80mb of vram (since pak3 format allows compresion, on disk it takes about ~5mb of space). 
+Whole rendering proccess looks like this:  
+1. Shadowmaps: Engine initially render all shadowmaps, this renderpass use only depth buffer to render.
 
+<img width="576" height="152" alt="Captură de ecran din 2026-12-24 la 18 24 10" src="https://github.com/user-attachments/assets/74936050-ebbd-47a2-bb6e-ebecdf0e30e3" />
+
+2. Deffered pass: Here engine render geometry, only geometry, no lighting.
+
+
+<img width="768" height="146" alt="Captură de ecran din 2026-12-24 la 18 26 08" src="https://github.com/user-attachments/assets/eb2ba264-9bd9-483e-a24d-6d30e9ed3e23" />  
+
+3. Lighting Pass: This pass is used only to compute lighting, actually one of the heaviest passes out here.  
+
+<img width="477" height="268" alt="Captură de ecran din 2026-12-24 la 18 28 59" src="https://github.com/user-attachments/assets/74a9ccc1-0476-455f-8432-80f5499ad740" />  
+
+4. Final pass: Here image is denoised, maybe some effects and color correction are applied and UI is rendered here.
+
+<img width="564" height="319" alt="Captură de ecran din 2026-12-24 la 18 30 09" src="https://github.com/user-attachments/assets/a31de502-101f-43c8-ab72-8ec9a94d358e" />. 
 # <p align="center"> Physics </p>
-All physics calculations are not directly exposed to the programmer. They are mostly executed at the start of each new frame, as I chose to use a tick-based approach for physics simulation. This means the physics engine runs at a different tick rate than the game itself—it can be higher or lower. This approach ensures frame rate–independent physics.  
-Currently, physics is calculated only between the player and objects. However, in the future, I may consider enabling physics objects to interact with each other—allowing them to fall, collide, and behave more dynamically. This will largely depend on performance and how efficiently it can be implemented.  
+All physics calculations are not directly exposed to the programmer. They are mostly executed at the start of each new logic frame. Physics engine uses quiete simple Oriented Bounding Box (OBB) logic for collision detection, and some other easier techniques to simulate torque. 
 
 # <p align="center"> Audio </p>
 The native version of the engine uses Audio API for audio handling.  
@@ -180,11 +192,6 @@ trains.exec(&mut eng);
 ...
 }));
 ```
-# <p align="center"> <img width="1536" height="512" alt="image" src="https://github.com/user-attachments/assets/7cedc6d2-764f-47a9-a814-973258ede4bc" /> </p>
-35mm is a demo project written to showcase the capabilities of a new version of the game engine. It is a short game set in a 1980s Soviet city where an unexpected incident has occurred, and your sole goal is to escape—if that is even still possible. As a puzzle game, you should get ready to solve various quests to complete the demo.
-It is available in three languages: English, Romanian, and Russian. It can be played using a keyboard and mouse, a gamepad, or touch controls. Have fun!
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/1aa74bd7-31b8-4ddf-99f6-7ad1d8012c1f" />
-<img width="1600" height="720" alt="image" src="https://github.com/user-attachments/assets/045e489a-5e2c-4508-9756-82937bb9588e" />
-<img width="1600" height="720" alt="image" src="https://github.com/user-attachments/assets/37a6e200-c05a-41a7-92ef-8dc17275af7e" />  
-Last 2 photos were taken from my phone, phone in case is google pixel 8a
+<img width="1904" height="356" alt="Captură de ecran din 2026-12-24 la 15 02 24" src="https://github.com/user-attachments/assets/68debc18-7e8a-42fc-bf20-b9a459d661d8" />
+Project Tactica! is a demo game that intends to demonstrate engine capabilities, more information here: https://github.com/VitionVlad/Project-Tactica
 
