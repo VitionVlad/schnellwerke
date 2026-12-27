@@ -105,12 +105,12 @@ unsafe extern "C" {
     fn setmeshbufs(eh: u32, eme: u32, vals: &[f32]);
     fn setdrawable(eh: u32, eme: u32, val: u8);
     fn loopcont(eh: u32) -> u32;
-    fn renderloop(fun: &Closure<dyn FnMut()>);
+    fn logicloop(fun: &Closure<dyn FnMut()>);
 }
 
 /// web: drives the frame closure from requestAnimationFrame.
-pub fn render_loop(fun: Closure<dyn FnMut()>) {
-    renderloop(&fun);
+pub fn logic_loop(fun: Closure<dyn FnMut()>) {
+    logicloop(&fun);
     fun.forget();
 }
 

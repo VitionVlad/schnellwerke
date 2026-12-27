@@ -1,63 +1,4 @@
-/*
- * gauss-render.js — WebGPU renderer for the Euclid web port.
- *
- * Runs inside a dedicated module worker (owns the GPUDevice and an OffscreenCanvas) and mirrors the
- * native euclid.c renderer: shadow -> deferred -> lighting -> main passes, the same descriptor
- * (bind group) bindings, the same per-mesh uniform layout, creation / rec* / destroy_* semantics
- * and generation counters (matrec / trec / mrec).
- *
- * The same class can also be driven directly on the main thread (loopback fallback):
- *     const r = new GaussRenderer((msg, transfer) => { ... });  r.handleMessage(msg);
- *
- * ───────────────────────────── MESSAGES  main -> renderer ─────────────────────────────
- *  neweng        {eh, canvas, shadowMapResolution, debug, pacing}      pacing: 'auto' | 'raf' | 'tick'
- *  destroy       {eh}
- *  frame         {eh, buf}              ArrayBuffer laid out as PACKET (see below); buffer is returned
- *  tick          {}                     renders one frame when pacing === 'tick'
- *  newmaterial   {eh, es, vert, frag, shadow, cullmode, scullmode}     WGSL strings, entry point "main"
- *  recmaterial   {...same}
- *  newmodel      {eh, em, vertices, uv, normals, size}                 Float32Arrays (copies), size = vertex count
- *  recmodel      {...same}
- *  newtexture    {eh, te, xsize, ysize, zsize, byteperpixel, pixels, is3d, imageformat, genmips}
- *  rectexture    {...same}
- *  newmesh       {eh, eme, es, em, te:[ids], usage}
- *  recmesh       {eh, eme, es, em, te:[ids], usage, reset}
- *  destroy_material / destroy_model / destroy_texture / destroy_mesh   {eh, id}
- *
- * ───────────────────────────── MESSAGES  renderer -> main ─────────────────────────────
- *  ready  {protocol, layout}          device is up; gauss.js checks protocol/layout against its own copy
- *  buf    {buf}                       a frame packet buffer to reuse (transferred back)
- *  stats  {eh, gpufps, gpuframetime, resizeCount, created, frames}   (<= 10 Hz, immediately on resize)
- *  log    {level, text}
- *  fatal  {text}
- *
- * ───────────────────────────── FRAME PACKET (Float32Array) ─────────────────────────────
- *  [0..15]     header (see PACKET.H_*)
- *  [16..2415]  shadow matrices (2400 floats)
- *  [2416..2815] deferred matrices (400 floats)
- *  [2816.. ]   entryCount * 59 floats: id, drawable, camrend, lub[8..63]
- *  Only meshes whose drawable / camrend / setmeshbuf values changed need an entry; the renderer keeps
- *  the last values. A newly created mesh should be sent once with its initial values.
- *
- * ───────────────────────────── BINDINGS (group 0, same numbers as native) ─────────────────────────────
- *  MAIN (usage 0):     0 mesh ubo | 1 shadow matrices[2400] | 2 deferred matrices[400] | 3 tex0 |
- *                      4 lighting colour (2d-array, 2 layers) | 5 lighting depth | 6 deferred colour (3 layers per
- *                      camera) | 7 deferred depth | 8 shadow depth | 9 sampler tex0 | 10 attachment sampler
- *                      (nearest, non-filtering) | 11+2(j-1) tex j | 12+2(j-1) sampler j
- *  LIGHTING (usage 4): 0 mesh ubo | 1 shadow m | 2 deferred m | 3 tex0 | 4 deferred colour | 5 deferred depth |
- *                      6 shadow depth | 7 sampler tex0 | 8 attachment sampler | 9+2(j-1) tex j | 10+2(j-1) sampler j
- *  DEFERRED (1, 3):    0 deferred camera matrix (mat4) | 1 mesh ubo | 2+2j tex j | 3+2j sampler j
- *  SHADOW (2, 3):      0 shadow matrix (mat4) | 1 mesh ubo                      (vertex stage only)
- *  Vertex input: one interleaved buffer, stride 56: pos(0) vec3 | uv(1) vec2 | normal(2) | tangent(3) | cotangent(4)
- *  Mesh ubo = 64 floats: [0..7] engine globals, [8..63] setmeshbuf(i) = lub[i+8]
- *    deferred/shadow meshes: resX, resY, shadowRes, totalFrames, shadowCount, renderResX, renderResY, lights
- *    main meshes:            resX, resY, shadowRes, lightattn,   shadowCount, resolutionScale, deferredCount, lights
- *    lighting meshes:        renderResX, renderResY, shadowRes, lightattn, shadowCount, resolutionScale, deferredCount, lights
- */
-
-/* ───────────────────────────── constants ───────────────────────────── */
-
-export const PROTOCOL = 1;   // bump together with gauss.js when the packet layout changes
+export const PROTOCOL = 1;
 
 export const PASS = Object.freeze({ SHADOW: 0, DEFFERED: 1, LIGHTING: 2, MAIN: 3, COUNT: 4 });
 
@@ -78,8 +19,8 @@ export const PACKET = Object.freeze({
     H_SHADOW_RES: 6,
     H_LIGHTS: 7,
     H_SHADOW_ENABLE: 8,
-    H_PASS_ACTIVE: 9,          // bitmask, bit i = PASS i
-    H_PASS_ACTIVE_RESIZE: 10,  // bitmask
+    H_PASS_ACTIVE: 9,
+    H_PASS_ACTIVE_RESIZE: 10,
     H_ENTRY_COUNT: 11,
 });
 
@@ -111,7 +52,6 @@ const VERTEX_LAYOUT = {
     ],
 };
 
-/* VkFormat number -> WebGPU format. bpp = bytes per texel, ch = channels, kind selects mip filtering. */
 const fmt = (gpu, bpp, ch, kind, srgb = false) => ({ gpu, bpp, ch, kind, srgb });
 export const VK_FORMATS = {
     9: fmt('r8unorm', 1, 1, 'u8'),
@@ -134,11 +74,6 @@ export const VK_FORMATS = {
     109: fmt('rgba32float', 16, 4, 'f32'),
 };
 
-/* ───────────────────────────── pure helpers (exported for tests) ───────────────────────────── */
-
-/* Same maths as newmodel_real in euclid.c: flat per-triangle tangent / cotangent, uv.y flipped for the
- * tangent maths only. Output: interleaved 14 floats per vertex. A zero uv determinant gives 0 instead of
- * NaN/Inf (native would produce Inf there). */
 export function buildInterleaved(vertices, uv, normals, size) {
     const tg = new Float32Array(size * 3);
     const ctg = new Float32Array(size * 3);
@@ -228,8 +163,6 @@ export function typedArrayFor(kind, buffer, byteOffset, length) {
     }
 }
 
-/* One box-filter step. src holds `sd` slices of sw*sh texels (ch interleaved channels).
- * volume=true halves the depth too (3D texture); false filters every array layer on its own. */
 export function downsample(src, kind, srgb, ch, sw, sh, sd, volume) {
     const dw = Math.max(1, sw >> 1), dh = Math.max(1, sh >> 1), dd = volume ? Math.max(1, sd >> 1) : sd;
     const dst = typedArrayFor(kind, new ArrayBuffer(dw * dh * dd * ch * src.BYTES_PER_ELEMENT), 0, dw * dh * dd * ch);
@@ -274,8 +207,6 @@ export function mipCount(xs, ys, zs, is3d, genmips) {
     return Math.floor(Math.log2(Math.max(1, m))) + 1;
 }
 
-/* ───────────────────────────── renderer ───────────────────────────── */
-
 export class GaussRenderer {
     constructor(post) {
         this.post = post;
@@ -292,8 +223,6 @@ export class GaussRenderer {
             this.post({ type: 'fatal', text: 'GaussRenderer init failed: ' + (e && e.message ? e.message : e) });
         });
     }
-
-    /* ─── device ─── */
 
     async _initDevice() {
         if (typeof navigator === 'undefined' || !navigator.gpu) throw new Error('WebGPU not supported');
@@ -335,8 +264,6 @@ export class GaussRenderer {
         this.post({ type: 'log', level, text });
     }
 
-    /* ─── message dispatch ─── */
-
     handleMessage(msg) {
         if (!this.ready) { this.backlog.push(msg); return; }
         this._dispatch(msg);
@@ -363,8 +290,6 @@ export class GaussRenderer {
             this._log('error', `GaussRenderer: ${msg.type} failed: ${e && e.stack ? e.stack : e}`);
         }
     }
-
-    /* ─── engine handle ─── */
 
     _neweng(msg) {
         const d = this.device;
@@ -429,8 +354,6 @@ export class GaussRenderer {
         this.handles[eh] = undefined;
     }
 
-    /* ─── frame packet ─── */
-
     _applyPacket(msg) {
         const h = this.handles[msg.eh];
         const buf = msg.buf;
@@ -464,8 +387,6 @@ export class GaussRenderer {
         }
         this.post({ type: 'buf', buf }, [buf]);
     }
-
-    /* ─── render targets ─── */
 
     _destroyTargets(h) {
         for (const k of ['maindepth', 'deffTex', 'deffDepthTex', 'lightTex', 'lightDepthTex']) {
@@ -531,8 +452,6 @@ export class GaussRenderer {
         h.shadowCountBuilt = cnt;
         h.mrec = (h.mrec + 1) % 1000000;
     }
-
-    /* ─── resources ─── */
 
     _watchModule(mod, label) {
         if (!mod || typeof mod.getCompilationInfo !== 'function') return;
@@ -628,7 +547,6 @@ export class GaussRenderer {
             padded.set(bytes);
             bytes = padded;
         }
-        // Own the memory and guarantee typed-array alignment.
         const own = bytes.byteOffset === 0 && bytes.buffer.byteLength === bytes.byteLength && bytes.byteLength === need ? bytes : bytes.slice(0, need);
         d.queue.writeTexture({ texture, mipLevel: 0 }, own, { bytesPerRow: xs * info.bpp, rowsPerImage: ys }, [xs, ys, zs]);
 
@@ -718,8 +636,6 @@ export class GaussRenderer {
         h.meshes[msg.id] = undefined;
     }
 
-    /* ─── layouts / pipelines / bind groups ─── */
-
     _layout(kind, texs) {
         const key = `${kind}|${kind === 'shadow' ? '' : texs.map((t) => t.layoutKey).join(',')}`;
         let e = this.layoutCache.get(key);
@@ -777,8 +693,6 @@ export class GaussRenderer {
         return p;
     }
 
-    /* Make sure layouts / pipelines / bind groups of a mesh are current. Returns false if a dependency
-     * (material or model) has not arrived yet. */
     _ensureMesh(h, m) {
         const mat = h.materials[m.es];
         if (!mat || !h.models[m.em]) return false;
@@ -876,8 +790,6 @@ export class GaussRenderer {
         });
         return bg;
     }
-
-    /* ─── frame loop ─── */
 
     _startLoop() {
         if (this.loopRunning || this.loopMode === 'tick') return;
@@ -991,7 +903,6 @@ export class GaussRenderer {
         if (act[PASS.MAIN]) cbs.push(this._mainPass(h));
         d.queue.submit(cbs);
 
-        // frame statistics (frame-to-frame interval, like the native render-thread timer)
         const now = t0;
         if (h.lastFrameStart) {
             h.gpuFrameTime = (now - h.lastFrameStart) / 1000;
@@ -1091,8 +1002,6 @@ export class GaussRenderer {
         return enc.finish();
     }
 }
-
-/* ───────────────────────────── worker bootstrap ───────────────────────────── */
 
 const IS_WORKER = typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && self instanceof WorkerGlobalScope;
 if (IS_WORKER) {

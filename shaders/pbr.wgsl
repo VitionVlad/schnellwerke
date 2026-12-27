@@ -156,11 +156,21 @@ fn shadowFrustumMask(sc : vec4f, positional : bool) -> f32
     return smoothstep(0.0f, 0.039999999105930328369140625f, min(e.x, e.y));
 }
 
-fn shadowSoft(P : vec3f, dPdx : vec3f, dPdy : vec3f, idx : i32, positional : bool, bias : f32) -> f32
+fn ShadowTexelWorldSize(M : mat4x4f, clipW : f32) -> f32
+{
+    let xScale = length(vec3f(M[0].x, M[1].x, M[2].x));
+    return ((2.0f / mi.resolutions.z) * clipW) / max(xScale, 9.9999999747524270787835121154785e-07f);
+}
+
+fn shadowSoft(P : vec3f, N : vec3f, NdotL : f32, dPdx : vec3f, dPdy : vec3f, idx : i32, positional : bool, bias : f32) -> f32
 {
     let param = idx;
     let param_1 = P;
-    let sc = shadowCoord(param, param_1);
+    let baseSc = shadowCoord(param, param_1);
+    let sinTheta = sqrt(max(1.0f - (NdotL * NdotL), 0.0f));
+    let offset = (ShadowTexelWorldSize(smi.shadowViews[idx], baseSc.w) * 1.5f) * mix(0.5f, 1.0f, sinTheta);
+    let shadowP = P + (N * offset);
+    let sc = shadowCoord(param, shadowP);
     let param_2 = sc;
     let param_3 = positional;
     let mask = shadowFrustumMask(param_2, param_3);
@@ -169,10 +179,10 @@ fn shadowSoft(P : vec3f, dPdx : vec3f, dPdy : vec3f, idx : i32, positional : boo
         return 0.0f;
     }
     let param_4 = idx;
-    let param_5 = P + dPdx;
+    let param_5 = shadowP + dPdx;
     let gx = shadowCoord(param_4, param_5).xyz - sc.xyz;
     let param_6 = idx;
-    let param_7 = P + dPdy;
+    let param_7 = shadowP + dPdy;
     let gy = shadowCoord(param_6, param_7).xyz - sc.xyz;
     let det = (gx.x * gy.y) - (gx.y * gy.x);
     var dzduv = vec2f(0.0f);
@@ -309,7 +319,12 @@ fn PBR(norm : vec3f, albedo : vec3f, metallic : f32, roughness : ptr<function, f
         {
             L = normalize(-smi.lightpos[i].xyz);
         }
-        let radiance = smi.lightcol[i].xyz * (3.0f / dist2);
+        var attenuation = 3.0f;
+        if (positional)
+        {
+            attenuation = 2.0f / (1.0f + (dist2 * 0.0500000007450580596923828125f));
+        }
+        let radiance = smi.lightcol[i].xyz * attenuation;
         let NdotL = max(dot(N, L), 0.0f);
         if (NdotL > 0.0f)
         {
@@ -332,12 +347,14 @@ fn PBR(norm : vec3f, albedo : vec3f, metallic : f32, roughness : ptr<function, f
             if (shIdx >= 0)
             {
                 let param_10 = WorldPos;
-                let param_11 = dPdx;
-                let param_12 = dPdy;
-                let param_13 = shIdx;
-                let param_14 = positional;
-                let param_15 = 0.0f;
-                shadow = shadowSoft(param_10, param_11, param_12, param_13, param_14, param_15);
+                let param_11 = N;
+                let param_12 = NdotL;
+                let param_13 = dPdx;
+                let param_14 = dPdy;
+                let param_15 = shIdx;
+                let param_16 = positional;
+                let param_17 = 0.0f;
+                shadow = shadowSoft(param_10, param_11, param_12, param_13, param_14, param_15, param_16, param_17);
             }
             Lo += ((((((kD * albedo) / vec3f(3.1415927410125732421875f)) + specular) * radiance) * NdotL) * shadow);
         }
@@ -353,7 +370,7 @@ fn PBR(norm : vec3f, albedo : vec3f, metallic : f32, roughness : ptr<function, f
             fog += volumetricScatter(param_16, param_17, param_18, param_19, param_20, param_21, param_22);
         }
     }
-    let ambient = (mix(vec3f(0.00015000000712461769580841064453125f), vec3f(0.00039999998989515006542205810546875f), vec3f((N.y * 0.5f) + 0.5f)) * albedo) * ao;
+    let ambient = (mix(vec3f(0.004999999888241291046142578125f), vec3f(0.012500000186264514923095703125f), vec3f((N.y * 0.5f) + 0.5f)) * albedo) * ao;
     var color = (ambient + Lo) + fog;
     let param_23 = color * 1.0f;
     color = ACESFilm(param_23);

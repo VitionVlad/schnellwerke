@@ -5,17 +5,7 @@ mod game;
 
 use game::{control, game_over, initialization, pause, rest, tbt};
 
-use crate::game::{GameState, animation, demo_end, mainmenu, settings::save_settings};
-
-#[wasm_bindgen(module = "/src/timedloop.js")]
-unsafe extern "C"{
-    fn tmlp(func: &Closure<dyn FnMut()>);
-}
-
-pub fn logic_loop(fun: Closure<dyn FnMut()>){
-    tmlp(&fun);
-    fun.forget();
-}
+use crate::{engine::render::render::logic_loop, game::{GameState, animation, demo_end, mainmenu, settings::save_settings}};
 
 async fn main_async() {
     let mut session = initialization::initialize().await;

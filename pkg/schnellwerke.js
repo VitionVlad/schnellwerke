@@ -5,7 +5,7 @@ import { gamepad_axisnm, gamepad_buttonnm, gamepad_con, getKeyPressed, get_axis,
 import * as import1 from "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js"
 import * as import2 from "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js"
 import * as import3 from "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js"
-import * as import4 from "./snippets/schnellwerke-30ed2f676ded1e7a/src/timedloop.js"
+import * as import4 from "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js"
 import * as import5 from "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/audio/audio.js"
 
 
@@ -346,7 +346,7 @@ function __wbg_get_imports() {
         "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js": import1,
         "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js": import2,
         "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js": import3,
-        "./snippets/schnellwerke-30ed2f676ded1e7a/src/timedloop.js": import4,
+        "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js": import4,
         "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/audio/audio.js": import5,
     };
 }

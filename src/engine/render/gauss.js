@@ -1,38 +1,3 @@
-/*
- * gauss.js — main-thread interface layer of the Euclid web port.
- *
- * Exposes the same functions as the native euclid.c (same names, same argument order, same units) and forwards
- * the work to gauss-render.js, which owns the GPU. By default the renderer lives in a module worker with an
- * OffscreenCanvas; if that is not available it runs on the main thread behind the same message interface.
- *
- *   Rust / game logic ──► gauss.js (staging, input, resource-id reservation)
- *                              │  frame packet once per loopcont(), creation messages immediately
- *                              ▼
- *                         gauss-render.js (worker): passes, pipelines, textures, free-running render loop
- *
- * Frame boundary: loopcont(eh) — call it once per logic frame, like native. renderloop(func) still drives the
- * logic frame from requestAnimationFrame because a browser cannot block in a `while(loopcont())` loop.
- * rn(eh) is kept as an alias of loopcont(eh) for older Rust bindings.
- *
- * Differences from native that cannot be avoided:
- *  - shaders are WGSL strings, not SPIR-V words (size arguments are accepted and ignored);
- *  - neweng takes a canvas id first: neweng(canvasid, shadowMapResolution, debug);
- *    the native form neweng(shadowMapResolution, debug, debug_only_init) is accepted too and uses
- *    gauss_configure({canvasId}) (default "render");
- *  - the canvas must be sized with CSS (its pixel size follows its CSS size × config.dpr), must not have a
- *    context yet, and is handed to the worker (transferControlToOffscreen);
- *  - setresolution / swapFIFO / swapImediate are no-ops, loopcont always returns 1.
- *
- * Older web bindings are still understood where the argument list is unambiguous (no `eh` on the legacy
- * newmaterial / newmodel / newtexture / setrendercamera / setmeshbuf / setdrawable forms; they use handle 0).
- */
-
-/* gauss.js is deliberately self-contained: wasm-bindgen's `#[wasm_bindgen(module = "...")]` copies ONLY this one
- * file into the build output, so it must not import its siblings. gauss-render.js is therefore a plain static asset
- * that is loaded by URL (as a module worker, or via dynamic import for the main-thread fallback). Its location is set
- * with gauss_configure({ workerUrl }) — a path or URL relative to the page, e.g. "/gauss-render.js".
- * The packet layout below must match gauss-render.js; the renderer reports its layout in its `ready` message and
- * a mismatch (for example a stale cached copy) is reported as an error. */
 const PROTOCOL = 1;
 const PASS = Object.freeze({ SHADOW: 0, DEFFERED: 1, LIGHTING: 2, MAIN: 3, COUNT: 4 });
 const PACKET = Object.freeze({
@@ -43,18 +8,15 @@ const PACKET = Object.freeze({
 });
 const packetFloats = (entryCount) => PACKET.ENTRY_OFFSET + entryCount * PACKET.ENTRY_FLOATS;
 
-/* ───────────────────────────── configuration ───────────────────────────── */
-
 const config = {
-    transport: 'auto',          // 'auto' | 'worker' | 'main'
-    pacing: 'auto',             // renderer pacing: 'auto' | 'raf' | 'tick'
-    dpr: 1,                     // canvas pixels per CSS pixel; number, or 'device' for window.devicePixelRatio
-    canvasId: 'render',         // used by the native-style neweng(shadowMapResolution, debug, ...)
-    workerUrl: 'gauss-render.js',   // resolved against this file's URL unless absolute; see gauss_configure
+    transport: 'auto',
+    pacing: 'auto',
+    dpr: 1,
+    canvasId: 'render',
+    workerUrl: 'gauss-render.js',
 };
 
-/* Must be called before the first neweng() to have any effect on transport / pacing. */
-export function gauss_configure(opts) {   // { transport, pacing, dpr, canvasId, workerUrl }
+export function gauss_configure(opts) {
     Object.assign(config, opts || {});
 }
 
@@ -62,9 +24,7 @@ const resolveWorkerUrl = () => new URL(String(config.workerUrl), import.meta.url
 
 const MAX_HANDLES = 100;
 const MAX_INFLIGHT = 4;
-const MESH_USER_FLOATS = PACKET.ENTRY_FLOATS - 3;   // lub[8..63]
-
-/* ───────────────────────────── small helpers ───────────────────────────── */
+const MESH_USER_FLOATS = PACKET.ENTRY_FLOATS - 3;
 
 function bytesOf(p) {
     if (p instanceof Uint8Array) return p;
@@ -72,7 +32,7 @@ function bytesOf(p) {
     if (p instanceof ArrayBuffer) return new Uint8Array(p);
     return new Uint8Array(0);
 }
-const copyBytes = (p) => bytesOf(p).slice();                       // own buffer (the source may be wasm memory)
+const copyBytes = (p) => bytesOf(p).slice();
 const copyF32 = (a) => (a instanceof Float32Array ? a.slice() : Float32Array.from(a || []));
 
 function texList(te, tn) {
@@ -83,15 +43,13 @@ function texList(te, tn) {
     return arr.slice(0, n);
 }
 
-/* ───────────────────────────── transport to the renderer ───────────────────────────── */
-
-let transport = null;            // { kind: 'worker' | 'main', send(msg, transfer) }
+let transport = null;
 let transportInit = null;
 let worker = null;
 let renderer = null;
 let readyResolve;
 let readyPromise = new Promise((r) => { readyResolve = r; });
-const outbox = [];               // messages (or thunks producing them) queued until the transport exists
+const outbox = [];
 const freeBufs = [];
 let inflight = 0;
 
@@ -197,10 +155,7 @@ function onRendererMessage(m) {
     }
 }
 
-/* Resolves when the GPU device is up. Optional: resources and frames sent earlier are queued. */
 export function gauss_ready() { return readyPromise; }
-
-/* ───────────────────────────── handles ───────────────────────────── */
 
 const handles = [];
 const H = (eh) => {
@@ -236,11 +191,9 @@ function takeBuf(bytes) {
     for (let i = 0; i < freeBufs.length; i++) {
         if (freeBufs[i].byteLength >= bytes) return freeBufs.splice(i, 1)[0];
     }
-    return new ArrayBuffer(Math.max(bytes, packetFloats(64) * 4));      // headroom so the buffer is reusable
+    return new ArrayBuffer(Math.max(bytes, packetFloats(64) * 4));
 }
 
-/* Build and send one frame packet. If the renderer is behind (no free packet slot) nothing is lost: all state
- * stays staged and the dirty mesh list keeps growing until a packet can be sent. */
 function flush(h) {
     if (!transport || inflight >= MAX_INFLIGHT) return;
     const S = h.stage;
@@ -272,10 +225,6 @@ function flush(h) {
     send({ type: 'frame', eh: h.eh, buf }, [buf]);
 }
 
-/* ───────────────────────────── engine lifetime ───────────────────────────── */
-
-/* neweng(canvasid, shadowMapResolution = 1000, debug = 0)   — web form
- * neweng(shadowMapResolution, debug, debug_only_init)        — native form, canvas = config.canvasId        */
 export function neweng(...a) {
     let canvasid, shadowRes, debug;
     if (typeof a[0] === 'string') { canvasid = a[0]; shadowRes = a[1] ?? 1000; debug = a[2] ?? 0; }
@@ -306,8 +255,6 @@ export function destroy(eh) {
     if (handles.every((x) => !x)) shutdownTransport();
 }
 
-/* Native: process events, input, resolution capture and the creation-queue handshake. Web: frame time, gamepad,
- * resolution capture and the frame packet. Returns 1 (there is no window-close signal). */
 export function loopcont(eh) {
     const h = H(eh);
     if (!h) return 0;
@@ -322,15 +269,14 @@ export function loopcont(eh) {
 
 export function rn(eh) { loopcont(eh); }
 
-export function renderloop(func) {
+export function logicloop(func) {
     function draw() {
         func();
-        requestAnimationFrame(draw);
+        //requestAnimationFrame(draw);
+        setTimeout(draw, 1);
     }
     draw();
 }
-
-/* ───────────────────────────── statistics (milliseconds, like native) ───────────────────────────── */
 
 export function get_frametime(eh) { const h = H(eh); return h ? h.frametime : 0; }
 export function get_gpuframetime(eh) { const h = H(eh); return h ? h.stats.gpuframetime * 1000 : 0; }
@@ -339,11 +285,9 @@ export function get_resx(eh) { const h = H(eh); return h ? h.stage.resX : 0; }
 export function get_resy(eh) { const h = H(eh); return h ? h.stage.resY : 0; }
 export function get_resize_count(eh) { const h = H(eh); return h ? h.stats.resizeCount : 0; }
 
-/* ───────────────────────────── window ───────────────────────────── */
-
-export function setresolution(eh, xs, ys) { /* the canvas follows its CSS size */ }
-export function swapFIFO(eh) { /* presentation is paced by the browser */ }
-export function swapImediate(eh) { /* presentation is paced by the browser */ }
+export function setresolution(eh, xs, ys) {}
+export function swapFIFO(eh) {}
+export function swapImediate(eh) {}
 
 export function settitle(...a) {
     const title = typeof a[0] === 'string' ? a[0] : a[1];
@@ -373,11 +317,6 @@ export function quitfullscreen(eh) {
     if (typeof document !== 'undefined' && document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 
-/* ───────────────────────────── input ───────────────────────────── */
-
-/* Same indices as native getKey(): F1..F12 = 0..11, 0..9 = 12..21, A..Z = 22..47, Space 48, Escape 49,
- * Shift 50, Ctrl 51, Up 52, Left 53, Down 54, Right 55, Enter 56, Backspace 57.
- * Physical key positions (event.code) are used, like GLFW, so WASD stays WASD on other layouts. */
 const KEY_INDEX = Object.create(null);
 const KEY_GROUPS = [];
 (function buildKeys() {
@@ -395,7 +334,7 @@ const KEY_GROUPS = [];
 const pressedk = new Array(100).fill(false);
 const downCodes = new Set();
 const mpos = new Array(20).fill(0);
-const msb = [false, false, false, true];      // left, middle, right, touch control
+const msb = [false, false, false, true];
 let jt = true;
 let gamepaden = false, gpaxes = [], gpbtns = [];
 
@@ -448,12 +387,10 @@ function pollGamepad() {
     }
 }
 
-/* Native passes (eh, index); the older web form passed just the index. */
 export function getKeyPressed(...a) { return !!pressedk[a.length >= 2 ? a[1] : a[0]]; }
 export function getmr() { return msb[2]; }
 export function getml() { return msb[0]; }
 export function getmm() { return msb[1]; }
-/* A single argument is the pointer index (touch 0..9), as in the older web form. */
 export function get_mouse_posx(...a) { return mpos[(a.length >= 2 ? a[1] : a[0]) * 2 || 0]; }
 export function get_mouse_posy(...a) { return mpos[(a.length >= 2 ? a[1] : a[0]) * 2 + 1 || 1]; }
 export function get_mouse_stat() { return typeof document !== 'undefined' && document.pointerLockElement != null; }
@@ -470,8 +407,6 @@ export function get_button(eh, n) { return n < gpbtns.length ? gpbtns[n].pressed
 export function gamepad_con() { return gamepaden; }
 export function gamepad_axisnm() { return gpaxes.length; }
 export function gamepad_buttonnm() { return gpbtns.length; }
-
-/* ───────────────────────────── staged render state ───────────────────────────── */
 
 export function modifyshadowdata(eh, ncnt, nres, lcnt) {
     const h = H(eh); if (!h) return;
@@ -511,11 +446,6 @@ export function setrenderpassactiveonresize(eh, pass, active) {
     return 1;
 }
 
-/* ───────────────────────────── per-mesh state ───────────────────────────── */
-
-/* setrendercamera(eh, eme, val)  — legacy (eme, val)
- * setmeshbuf(eh, eme, i, val)    — legacy (eme, i, val)
- * setdrawable(eh, eme, val)      — legacy (eme, val)                                              */
 function meshOf(eh, eme) {
     const h = H(eh);
     return h && h.meshes[eme] ? { h, m: h.meshes[eme] } : null;
@@ -534,7 +464,6 @@ export function setmeshbuf(...a) {
     if (r.m.lub[i] !== val) { r.m.lub[i] = val; r.h.dirty.add(eme); }
 }
 
-/* Web-only convenience: set all user uniforms of a mesh in one call (one wasm->JS crossing instead of 56). */
 export function setmeshbufs(eh, eme, vals) {
     const r = meshOf(eh, eme);
     if (!r) return;
@@ -553,15 +482,9 @@ export function setdrawable(...a) {
     if (r.m.drawable !== val) { r.m.drawable = val; r.h.dirty.add(eme); }
 }
 
-/* ───────────────────────────── resources ───────────────────────────── */
-
-/* newmaterial(eh, vert, frag, shadow, cullmode, scullmode)
- * newmaterial(eh, vert, frag, shadow, svert, sfrag, sshadow, cullmode, scullmode)   native order, sizes ignored
- * newmaterial(vert, frag, shadow, cullmode, scullmode)                              legacy, handle 0          */
 function materialArgs(a, rec) {
-    // rec: the id comes right after eh
     let eh = 0, id = null, r = a;
-    if (typeof a[0] === 'string') { /* legacy */ }
+    if (typeof a[0] === 'string') {}
     else { eh = a[0]; r = a.slice(1); if (rec) { id = r[0]; r = r.slice(1); } }
     if (r.length >= 8) return { eh, id, vert: r[0], frag: r[1], shadow: r[2], cullmode: r[6], scullmode: r[7] };
     return { eh, id, vert: r[0], frag: r[1], shadow: r[2], cullmode: r[3] | 0, scullmode: r[4] | 0 };
@@ -581,8 +504,6 @@ export function recmaterial(...a) {
     send({ type: 'recmaterial', eh: p.eh, es: p.id, vert: String(p.vert), frag: String(p.frag), shadow: String(p.shadow), cullmode: p.cullmode, scullmode: p.scullmode });
 }
 
-/* newmodel(eh, vertices, uv, normals, size)  — legacy (vertices, uv, normals, tan, ctag): tangents are computed
- * by the renderer, as native does, so the last two are ignored. */
 function modelArgs(a, rec) {
     let eh = 0, id = null, r = a;
     if (typeof a[0] === 'number') { eh = a[0]; r = a.slice(1); if (rec) { id = r[0]; r = r.slice(1); } }
@@ -608,9 +529,6 @@ export function recmodel(...a) {
         [p.vertices.buffer, p.uv.buffer, p.normals.buffer]);
 }
 
-/* newtexture(eh, xsize, ysize, zsize, byteperpixel, pixels, is3d, imageformat, genmips)
- * newtexture(xsize, ysize, zsize, pixels)   legacy: handle 0, RGBA8, mips on.
- * imageformat is a VkFormat number (37 = R8G8B8A8_UNORM, 97 = R16G16B16A16_SFLOAT, ...). */
 function textureArgs(a, rec) {
     if (!rec && a.length === 4) return { eh: 0, id: null, xsize: a[0], ysize: a[1], zsize: a[2], byteperpixel: 4, pixels: copyBytes(a[3]), is3d: 0, imageformat: 37, genmips: 1 };
     const eh = a[0];
@@ -632,8 +550,6 @@ export function rectexture(...a) {
     send({ type: 'rectexture', eh: p.eh, te: p.id, xsize: p.xsize, ysize: p.ysize, zsize: p.zsize, byteperpixel: p.byteperpixel, pixels: p.pixels, is3d: p.is3d, imageformat: p.imageformat, genmips: p.genmips }, [p.pixels.buffer]);
 }
 
-/* newmesh(eh, es, em, te, tn, usage)  — te: array of texture ids, tn: how many
- * newmesh(eh, es, em, te, usage)      — legacy: a single texture id                      */
 export function newmesh(...a) {
     const eh = a[0];
     const h = H(eh); if (!h) return 0;
@@ -645,7 +561,6 @@ export function newmesh(...a) {
     return eme;
 }
 
-/* recmesh(eh, eme, es, em, te, tn, usage[, reset])   legacy: (eh, eme, es, em, te, usage) */
 export function recmesh(...a) {
     const eh = a[0];
     const h = H(eh); if (!h) return;
@@ -665,4 +580,12 @@ export function destroy_mesh(eh, eme) {
     h.meshes[eme] = undefined;
     h.dirty.delete(eme);
     send({ type: 'destroy_mesh', eh, id: eme });
+}
+
+export function logic_loop(func){
+    function ll(){
+        func();
+        setTimeout(ll, 1);
+    }
+    ll();
 }

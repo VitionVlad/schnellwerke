@@ -254,6 +254,7 @@ impl Mat4 {
     pub fn new() -> Mat4 {
         Mat4 { mat: [0.0f32; 16] }
     }
+
     #[allow(dead_code)]
     pub fn vec4mul(&self, vec: Vec4) -> Vec4 {
         Vec4 {
@@ -288,11 +289,11 @@ impl Mat4 {
     pub fn orthographic(&mut self, r: f32, l: f32, t: f32, b: f32, z_near: f32, z_far: f32) {
         self.mat[0] = 2f32 / (r - l);
         self.mat[5] = 2f32 / (t - b);
-        self.mat[10] = -2f32 / (z_far - z_near);
+        self.mat[10] = -1f32 / (z_far - z_near);
         self.mat[15] = 1f32;
         self.mat[3] = -(r + l) / (r - l);
         self.mat[7] = -(t + b) / (t - b);
-        self.mat[11] = -(z_far + z_near) / (z_far - z_near);
+        self.mat[11] = -z_near / (z_far - z_near);
     }
     #[allow(dead_code)]
     pub fn trans(&mut self, pos: Vec3) {
@@ -471,5 +472,35 @@ impl Mat4 {
             * inv_det;
 
         Mat4 { mat: result }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Mat4;
+    use crate::engine::math::vec4::Vec4;
+
+    #[test]
+    fn orthographic_depth_uses_zero_to_one_range() {
+        let near = 0.1;
+        let far = 100.0;
+        let mut projection = Mat4::new();
+        projection.orthographic(1.0, -1.0, 1.0, -1.0, near, far);
+
+        let near_clip = projection.vec4mul(Vec4 {
+            x: 0.0,
+            y: 0.0,
+            z: -near,
+            w: 1.0,
+        });
+        let far_clip = projection.vec4mul(Vec4 {
+            x: 0.0,
+            y: 0.0,
+            z: -far,
+            w: 1.0,
+        });
+
+        assert!((near_clip.z / near_clip.w).abs() < 1e-6);
+        assert!(((far_clip.z / far_clip.w) - 1.0).abs() < 1e-6);
     }
 }

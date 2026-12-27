@@ -108,6 +108,14 @@ fn ColorWeight(cA : vec3f, cB : vec3f) -> f32
     return exp((-dist) / 0.0450999997556209564208984375f);
 }
 
+fn LinearToSrgb(color : vec3f) -> vec3f
+{
+    let nonNegative = max(color, vec3f(0.0f));
+    let linear = nonNegative * 12.92f;
+    let srgb = (1.055f * pow(nonNegative, vec3f(1.0f / 2.4f))) - vec3f(0.055f);
+    return select(srgb, linear, nonNegative <= vec3f(0.0031308f));
+}
+
 fn frag_main()
 {
     let uv = fuv;
@@ -122,7 +130,7 @@ fn frag_main()
     let centerLum = Luminance(param_3);
     if (centerDepth >= 0.99989998340606689453125f)
     {
-        outColor = vec4f(centerColor, 1.0f);
+        outColor = vec4f(LinearToSrgb(centerColor), 1.0f);
         return;
     }
     let passIndex = i32(mi.addinfo.y);
@@ -177,7 +185,7 @@ fn frag_main()
     let bwimg = ((0.20999999344348907470703125f * denoised.x) + (0.709999978542327880859375f * denoised.y)) + (0.070000000298023223876953125f * denoised.z);
     var fincolor = mix(denoised, vec3f(bwimg), vec3f(mi.rtinfo.x));
     fincolor = mix(fincolor, vec3f(1.0f), vec3f(mi.rtinfo.y));
-    outColor = vec4f(fincolor, 1.0f);
+    outColor = vec4f(LinearToSrgb(fincolor), 1.0f);
 }
 
 struct SPIRV_Cross_Input
