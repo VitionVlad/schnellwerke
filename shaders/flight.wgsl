@@ -38,10 +38,10 @@ struct ShadowMatricesInput
 @group(0) @binding(1) var<uniform> smi : ShadowMatricesInput;
 @group(0) @binding(4) var defferedTexture : texture_2d_array<f32>;
 @group(0) @binding(8) var attachmentSampler : sampler;
-@group(0) @binding(5) var defferedDepthTexture : texture_2d_array<f32>;
+@group(0) @binding(5) var defferedDepthTexture : texture_depth_2d_array;
 @group(0) @binding(3) var texTexture : texture_3d<f32>;
 @group(0) @binding(9) var noiseTexture : texture_2d<f32>;
-@group(0) @binding(6) var shadowTexture : texture_2d_array<f32>;
+@group(0) @binding(6) var shadowTexture : texture_depth_2d_array;
 @group(0) @binding(7) var imageSampler : sampler;
 @group(0) @binding(10) var noiseSampler : sampler;
 
@@ -50,7 +50,7 @@ var<private> outColor : vec4f;
 
 fn SampleDepth(uv : vec2f) -> f32
 {
-    return textureSample(defferedDepthTexture, attachmentSampler, vec3f(uv, 0.0f).xy, i32(round(vec3f(uv, 0.0f).z))).x;
+    return textureSampleLevel(defferedDepthTexture, attachmentSampler, uv, 0, 0);
 }
 
 fn SampleAlbedo(uv : vec2f) -> vec3f

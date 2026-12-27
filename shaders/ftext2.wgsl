@@ -34,9 +34,9 @@ struct DefferedMatricesInput
 @group(0) @binding(6) var defferedTexture : texture_2d_array<f32>;
 @group(0) @binding(3) var texTexture : texture_2d_array<f32>;
 @group(0) @binding(9) var imageSampler : sampler;
-@group(0) @binding(5) var lightingDepthTexture : texture_2d_array<f32>;
-@group(0) @binding(7) var defferedDepthTexture : texture_2d_array<f32>;
-@group(0) @binding(8) var shadowTexture : texture_2d_array<f32>;
+@group(0) @binding(5) var lightingDepthTexture : texture_depth_2d_array;
+@group(0) @binding(7) var defferedDepthTexture : texture_depth_2d_array;
+@group(0) @binding(8) var shadowTexture : texture_depth_2d_array;
 
 var<private> uv : vec2f;
 var<private> gl_FragCoord : vec4f;

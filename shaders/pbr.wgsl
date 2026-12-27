@@ -29,9 +29,9 @@ struct DefferedMatricesInput
 @group(0) @binding(1) var<uniform> smi : ShadowMatricesInput;
 @group(0) @binding(0) var<uniform> mi : MeshInput;
 @group(0) @binding(2) var<uniform> dmi : DefferedMatricesInput;
-@group(0) @binding(6) var shadowTexture : texture_2d_array<f32>;
+@group(0) @binding(6) var shadowTexture : texture_depth_2d_array;
 @group(0) @binding(8) var attachmentSampler : sampler;
-@group(0) @binding(5) var defferedDepthTexture : texture_2d_array<f32>;
+@group(0) @binding(5) var defferedDepthTexture : texture_depth_2d_array;
 @group(0) @binding(4) var defferedTexture : texture_2d_array<f32>;
 @group(0) @binding(3) var texTexture : texture_2d<f32>;
 @group(0) @binding(7) var imageSampler : sampler;
@@ -190,7 +190,7 @@ fn shadowSoft(P : vec3f, dPdx : vec3f, dPdy : vec3f, idx : i32, positional : boo
         let r = sqrt((f32(k) + 0.5f) / 8.0f);
         let o = dir * (r * radius);
         let planeZ = clamp(dot(dzduv, o), -0.00150000001303851604461669921875f, 0.00150000001303851604461669921875f);
-        let sd = textureSampleLevel(shadowTexture, attachmentSampler, vec3f(sc.xy + o, f32(idx)).xy, i32(round(vec3f(sc.xy + o, f32(idx)).z)), 0.0f).x;
+        let sd = textureSampleLevel(shadowTexture, attachmentSampler, sc.xy + o, idx, 0);
         lit += select(0.0f, 1.0f, ((sc.z + planeZ) - bias) < sd);
         dir = vec2f((dir.x * (-0.737368881702423095703125f)) - (dir.y * 0.675490319728851318359375f), (dir.x * 0.675490319728851318359375f) + (dir.y * (-0.737368881702423095703125f)));
     }
@@ -209,7 +209,7 @@ fn shadowTap(P : vec3f, idx : i32, positional : bool) -> f32
     {
         return 0.0f;
     }
-    let sd = textureSampleLevel(shadowTexture, attachmentSampler, vec3f(sc.xy, f32(idx)).xy, i32(round(vec3f(sc.xy, f32(idx)).z)), 0.0f).x;
+    let sd = textureSampleLevel(shadowTexture, attachmentSampler, sc.xy, idx, 0);
     return select(0.0f, mask, (sc.z - 0.0f) < sd);
 }
 
@@ -368,7 +368,7 @@ fn frag_main()
     near = 0.100000001490116119384765625f;
     far = 100.0f;
     let uv = vec2f(fuv.x, 1.0f - fuv.y);
-    let d = textureSample(defferedDepthTexture, attachmentSampler, vec3f(uv, 0.0f).xy, i32(round(vec3f(uv, 0.0f).z))).x;
+    let d = textureSampleLevel(defferedDepthTexture, attachmentSampler, uv, 0, 0);
     var albedo = pow(textureSample(defferedTexture, attachmentSampler, vec3f(uv, 0.0f).xy, i32(round(vec3f(uv, 0.0f).z))).xyz, vec3f(2.2000000476837158203125f));
     let rma = textureSample(defferedTexture, attachmentSampler, vec3f(uv, 1.0f).xy, i32(round(vec3f(uv, 1.0f).z)));
     let normal = textureSample(defferedTexture, attachmentSampler, vec3f(uv, 2.0f).xy, i32(round(vec3f(uv, 2.0f).z))).xyz;

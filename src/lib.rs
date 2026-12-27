@@ -7,9 +7,20 @@ use game::{control, game_over, initialization, pause, rest, tbt};
 
 use crate::game::{GameState, animation, demo_end, mainmenu, settings::save_settings};
 
+#[wasm_bindgen(module = "/src/timedloop.js")]
+unsafe extern "C"{
+    fn tmlp(func: &Closure<dyn FnMut()>);
+}
+
+pub fn logic_loop(fun: Closure<dyn FnMut()>){
+    tmlp(&fun);
+    fun.forget();
+}
+
 async fn main_async() {
     let mut session = initialization::initialize().await;
-    while session.eng.work() && !session.exit{
+    logic_loop(Closure::new(move || {
+        session.eng.work();
         if session.action_cooldown > 0.0 {
             session.action_cooldown -= session.eng.logic_frametime;
         }
@@ -283,9 +294,9 @@ async fn main_async() {
             session.viewport.object.physic_object.pos.x = session.eng.render.resolution_x as f32 * 5.0;
             session.first10 += 1;
         }
-    }
+    }));
 
-    session.eng.end();
+    //session.eng.end();
 }
 
 #[wasm_bindgen]

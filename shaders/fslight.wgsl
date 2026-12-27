@@ -38,8 +38,8 @@ struct ShadowMatricesInput
 @group(0) @binding(1) var<uniform> smi : ShadowMatricesInput;
 @group(0) @binding(4) var defferedTexture : texture_2d_array<f32>;
 @group(0) @binding(8) var attachmentSampler : sampler;
-@group(0) @binding(5) var defferedDepthTexture : texture_2d_array<f32>;
-@group(0) @binding(6) var shadowTexture : texture_2d_array<f32>;
+@group(0) @binding(5) var defferedDepthTexture : texture_depth_2d_array;
+@group(0) @binding(6) var shadowTexture : texture_depth_2d_array;
 @group(0) @binding(3) var texTexture : texture_3d<f32>;
 @group(0) @binding(9) var noiseTexture : texture_2d_array<f32>;
 @group(0) @binding(7) var imageSampler : sampler;
@@ -74,7 +74,7 @@ fn get_raydir(uv : vec2f, fov : f32, camForward : ptr<function, vec3f>, camRight
 
 fn SampleDepth(uv : vec2f) -> f32
 {
-    return textureSample(defferedDepthTexture, attachmentSampler, vec3f(uv, 0.0f).xy, i32(round(vec3f(uv, 0.0f).z))).x;
+    return textureSampleLevel(defferedDepthTexture, attachmentSampler, uv, 0, 0);
 }
 
 fn WorldPosFromDepth(depth : f32, uv : vec2f, inversemat : mat4x4f) -> vec3f
@@ -124,7 +124,7 @@ fn ShadowProject(worldPos : vec3f, si : i32, depthBias : f32, pcfRadius : i32) -
         for (var x = _529; x <= pcfRadius; x++)
         {
             let tap = uv + (vec2f(f32(x), f32(y)) * texel);
-            let sd = textureSample(shadowTexture, attachmentSampler, vec3f(tap, f32(si)).xy, i32(round(vec3f(tap, f32(si)).z))).x;
+            let sd = textureSampleLevel(shadowTexture, attachmentSampler, tap, si, 0);
             lit += select(0.0f, 1.0f, (ndc.z - depthBias) < sd);
             taps++;
         }
