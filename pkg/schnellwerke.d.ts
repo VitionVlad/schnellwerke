@@ -32,6 +32,7 @@ export interface InitOutput {
     readonly maina: () => any;
     readonly wasm_bindgen_146a1ee69a2865f6___convert__closures_____invoke___wasm_bindgen_146a1ee69a2865f6___JsValue__core_37adf5fa73ae8b92___result__Result_____wasm_bindgen_146a1ee69a2865f6___JsError___true_: (a: number, b: number, c: any) => [number, number];
     readonly wasm_bindgen_146a1ee69a2865f6___convert__closures_____invoke___js_sys_7a274723ddc88baa___Function_fn_wasm_bindgen_146a1ee69a2865f6___JsValue_____wasm_bindgen_146a1ee69a2865f6___sys__Undefined___js_sys_7a274723ddc88baa___Function_fn_wasm_bindgen_146a1ee69a2865f6___JsValue_____wasm_bindgen_146a1ee69a2865f6___sys__Undefined_______true_: (a: number, b: number, c: any, d: any) => void;
+    readonly wasm_bindgen_146a1ee69a2865f6___convert__closures_____invoke_______true_: (a: number, b: number) => void;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_exn_store: (a: number) => void;

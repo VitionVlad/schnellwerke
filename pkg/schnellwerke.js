@@ -1,11 +1,12 @@
 /* @ts-self-types="./schnellwerke.d.ts" */
-import { cend, destroymozart, mozartsetvolume, newsound, soundplay, soundsetloop, soundsetpos, soundstop } from './snippets/schnellwerke-30ed2f676ded1e7a/src/engine/audio/audio.js';
+import { cend, mozartsetvolume, newsound, soundplay, soundsetloop, soundsetpos, soundstop } from './snippets/schnellwerke-30ed2f676ded1e7a/src/engine/audio/audio.js';
 import { openfs } from './snippets/schnellwerke-30ed2f676ded1e7a/src/engine/loader/loader.js';
-import { destroy, gamepad_axisnm, gamepad_buttonnm, gamepad_con, getKeyPressed, get_axis, get_button, get_frametime, get_gpufps, get_gpuframetime, get_mouse_posx, get_mouse_posy, get_resize_count, get_resx, get_resy, getml, getmm, getmr, loopcont, modifydeffereddata, modifydeffereduniform, modifyshadowdata, modifyshadowuniform, neweng, newmaterial, newmesh, newmodel, newtexture, quitfullscreen, req_mouse_lock, req_mouse_unlock, setdrawable, setfullscreen, setmeshbufs, setrendercamera, setrenderpassactive, setrenderpassactiveonresize, setresolution, settitle, swapFIFO, swapImediate } from './snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js';
+import { gamepad_axisnm, gamepad_buttonnm, gamepad_con, getKeyPressed, get_axis, get_button, get_frametime, get_gpufps, get_gpuframetime, get_mouse_posx, get_mouse_posy, get_resize_count, get_resx, get_resy, getml, getmm, getmr, loopcont, modifydeffereddata, modifydeffereduniform, modifyshadowdata, modifyshadowuniform, neweng, newmaterial, newmesh, newmodel, newtexture, quitfullscreen, req_mouse_lock, req_mouse_unlock, setdrawable, setfullscreen, setmeshbufs, setrendercamera, setrenderpassactive, setrenderpassactiveonresize, setresolution, settitle, swapFIFO, swapImediate } from './snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js';
 import * as import1 from "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js"
 import * as import2 from "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js"
 import * as import3 from "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js"
-import * as import4 from "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/audio/audio.js"
+import * as import4 from "./snippets/schnellwerke-30ed2f676ded1e7a/src/timedloop.js"
+import * as import5 from "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/audio/audio.js"
 
 
 /**
@@ -69,12 +70,6 @@ function __wbg_get_imports() {
         __wbg_cend_73da46e2da7fc397: function(arg0) {
             const ret = cend(arg0 >>> 0);
             return ret;
-        },
-        __wbg_destroy_07522736d7bdde93: function(arg0) {
-            destroy(arg0 >>> 0);
-        },
-        __wbg_destroymozart_5bd9d8f38bcc7eed: function(arg0) {
-            destroymozart(arg0 >>> 0);
         },
         __wbg_gamepad_axisnm_a839315269a1c241: function(arg0) {
             const ret = gamepad_axisnm(arg0 >>> 0);
@@ -316,16 +311,21 @@ function __wbg_get_imports() {
             return ret;
         },
         __wbindgen_cast_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 391, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 397, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
             const ret = makeMutClosure(arg0, arg1, wasm_bindgen_146a1ee69a2865f6___convert__closures_____invoke___wasm_bindgen_146a1ee69a2865f6___JsValue__core_37adf5fa73ae8b92___result__Result_____wasm_bindgen_146a1ee69a2865f6___JsError___true_);
             return ret;
         },
-        __wbindgen_cast_0000000000000002: function(arg0) {
+        __wbindgen_cast_0000000000000002: function(arg0, arg1) {
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 274, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen_146a1ee69a2865f6___convert__closures_____invoke_______true_);
+            return ret;
+        },
+        __wbindgen_cast_0000000000000003: function(arg0) {
             // Cast intrinsic for `F64 -> Externref`.
             const ret = arg0;
             return ret;
         },
-        __wbindgen_cast_0000000000000003: function(arg0, arg1) {
+        __wbindgen_cast_0000000000000004: function(arg0, arg1) {
             // Cast intrinsic for `Ref(String) -> Externref`.
             const ret = getStringFromWasm0(arg0, arg1);
             return ret;
@@ -346,8 +346,13 @@ function __wbg_get_imports() {
         "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js": import1,
         "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js": import2,
         "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js": import3,
-        "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/audio/audio.js": import4,
+        "./snippets/schnellwerke-30ed2f676ded1e7a/src/timedloop.js": import4,
+        "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/audio/audio.js": import5,
     };
+}
+
+function wasm_bindgen_146a1ee69a2865f6___convert__closures_____invoke_______true_(arg0, arg1) {
+    wasm.wasm_bindgen_146a1ee69a2865f6___convert__closures_____invoke_______true_(arg0, arg1);
 }
 
 function wasm_bindgen_146a1ee69a2865f6___convert__closures_____invoke___wasm_bindgen_146a1ee69a2865f6___JsValue__core_37adf5fa73ae8b92___result__Result_____wasm_bindgen_146a1ee69a2865f6___JsError___true_(arg0, arg1, arg2) {
