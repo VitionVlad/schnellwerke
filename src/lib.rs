@@ -5,7 +5,7 @@ mod game;
 
 use game::{control, game_over, initialization, pause, rest, tbt};
 
-use crate::{engine::render::render::logic_loop, game::{GameState, animation, demo_end, mainmenu, settings::save_settings}};
+use crate::{engine::render::render::logic_loop, game::{GameState, animation, demo_end, mainmenu}};
 
 async fn main_async() {
     let mut session = initialization::initialize().await;
@@ -21,10 +21,10 @@ async fn main_async() {
 
         match session.game_state{
             game::GameState::InGame => {
-                if session.resize_cnt != session.eng.render.resize_count{
-                    session.resize_cnt = session.eng.render.resize_count;
-                    save_settings(&session);
-                }
+                //if session.resize_cnt != session.eng.render.resize_count{
+                //    session.resize_cnt = session.eng.render.resize_count;
+                //    save_settings(&session);
+                //}
                 session.eng.render.active_renderpasses = [true, true, true, true];
                 if session.pivot.tbtmode{
                     tbt::update(&mut session);
@@ -35,11 +35,11 @@ async fn main_async() {
                 game_over::handle(&mut session)
             },
             game::GameState::Gameover => {
-                if session.resize_cnt != session.eng.render.resize_count{
-                    session.tredr = ((1.0 / session.eng.gpu_fps as f64)*2.0).max(0.2);
-                    session.resize_cnt = session.eng.render.resize_count;
-                    save_settings(&session);
-                }
+                //if session.resize_cnt != session.eng.render.resize_count{
+                //    session.tredr = ((1.0 / session.eng.gpu_fps as f64)*2.0).max(0.2);
+                //    session.resize_cnt = session.eng.render.resize_count;
+                //    save_settings(&session);
+                //}
                 session.eng.render.active_renderpasses = [false, false, false, true];
                 if session.tredr > 0.0{
                     session.eng.render.active_renderpasses = [true, true, true, true];
@@ -90,11 +90,11 @@ async fn main_async() {
                 game_over::handle_gom(&mut session);
             },
             game::GameState::DemoEnd => {
-                if session.resize_cnt != session.eng.render.resize_count{
-                    session.tredr = ((1.0 / session.eng.gpu_fps as f64)*2.0).max(0.1);
-                    session.resize_cnt = session.eng.render.resize_count;
-                    save_settings(&session);
-                }
+                //if session.resize_cnt != session.eng.render.resize_count{
+                //    session.tredr = ((1.0 / session.eng.gpu_fps as f64)*2.0).max(0.1);
+                //    session.resize_cnt = session.eng.render.resize_count;
+                //    save_settings(&session);
+                //}
                 session.eng.render.active_renderpasses = [false, false, false, true];
                 if session.tredr > 0.0{
                     session.eng.render.active_renderpasses = [true, true, true, true];
@@ -145,11 +145,11 @@ async fn main_async() {
                 demo_end::handle_demoend(&mut session);
             },
             game::GameState::Paused => {
-                if session.resize_cnt != session.eng.render.resize_count{
-                    session.tredr = ((1.0 / session.eng.gpu_fps as f64)*2.0).max(0.1);
-                    session.resize_cnt = session.eng.render.resize_count;
-                    save_settings(&session);
-                }
+                //if session.resize_cnt != session.eng.render.resize_count{
+                //    session.tredr = ((1.0 / session.eng.gpu_fps as f64)*2.0).max(0.1);
+                //    session.resize_cnt = session.eng.render.resize_count;
+                //    save_settings(&session);
+                //}
                 session.eng.render.active_renderpasses = [false, false, false, true];
                 if session.tredr > 0.0{
                     session.eng.render.active_renderpasses = [true, true, true, true];
@@ -201,11 +201,11 @@ async fn main_async() {
                 pause::handle_input(&mut session);
             },
             game::GameState::MainMenu => {
-                if session.resize_cnt != session.eng.render.resize_count{
-                    session.tredr = ((1.0 / session.eng.gpu_fps as f64)*2.0).max(0.1);
-                    session.resize_cnt = session.eng.render.resize_count;
-                    save_settings(&session);
-                }
+                //if session.resize_cnt != session.eng.render.resize_count{
+                //    session.tredr = ((1.0 / session.eng.gpu_fps as f64)*2.0).max(0.1);
+                //    session.resize_cnt = session.eng.render.resize_count;
+                //    save_settings(&session);
+                //}
                 session.eng.render.active_renderpasses = [false, false, false, true];
                 if session.tredr > 0.0{
                     session.eng.render.active_renderpasses = [true, true, true, true];

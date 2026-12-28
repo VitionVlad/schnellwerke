@@ -77,7 +77,7 @@ impl Scene {
         pakpath.remove(pke - 3);
         pakpath += "pak3";
 
-        let pak3e = checkfs(&pakpath);
+        let pak3e = checkfs(&pakpath).await;
         let mut totvrt = vec![];
         let mut texsv = vec![];
         let mut tricolor = vec![];
@@ -244,7 +244,7 @@ impl Scene {
             pakpath.remove(pke - 3);
             pakpath.remove(pke - 4);
             pakpath += ".pak3";
-            let pak3e = checkfs(&pakpath);
+            let pak3e = checkfs(&pakpath).await;
             gltfsc = Glscene::readglb(path).await;
 
             for i in 0..gltfsc.material_data.len() {
@@ -276,7 +276,7 @@ impl Scene {
             pakpath.remove(pke - 4);
             pakpath.remove(pke - 5);
             pakpath += ".pak3";
-            let pak3e = checkfs(&pakpath);
+            let pak3e = checkfs(&pakpath).await;
             gltfsc = Glscene::read_gltf_json(path).await;
 
             for i in 0..gltfsc.material_uri.len() {
@@ -293,7 +293,7 @@ impl Scene {
         }
 
         //println!("pak path: {}", pakpath);
-        let pak3e = checkfs(&pakpath);
+        let pak3e = checkfs(&pakpath).await;
         //println!("pak check result: {}", pak3e);
 
         let mut totvrt = vec![];

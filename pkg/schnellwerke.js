@@ -1,12 +1,12 @@
 /* @ts-self-types="./schnellwerke.d.ts" */
 import { cend, mozartsetvolume, newsound, soundplay, soundsetloop, soundsetpos, soundstop } from './snippets/schnellwerke-30ed2f676ded1e7a/src/engine/audio/audio.js';
-import { openfs } from './snippets/schnellwerke-30ed2f676ded1e7a/src/engine/loader/loader.js';
+import { checkurl, openfs, set_val } from './snippets/schnellwerke-30ed2f676ded1e7a/src/engine/loader/loader.js';
 import { gamepad_axisnm, gamepad_buttonnm, gamepad_con, getKeyPressed, get_axis, get_button, get_frametime, get_gpufps, get_gpuframetime, get_mouse_posx, get_mouse_posy, get_resize_count, get_resx, get_resy, getml, getmm, getmr, loopcont, modifydeffereddata, modifydeffereduniform, modifyshadowdata, modifyshadowuniform, neweng, newmaterial, newmesh, newmodel, newtexture, quitfullscreen, req_mouse_lock, req_mouse_unlock, setdrawable, setfullscreen, setmeshbufs, setrendercamera, setrenderpassactive, setrenderpassactiveonresize, setresolution, settitle, swapFIFO, swapImediate } from './snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js';
 import * as import1 from "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js"
 import * as import2 from "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js"
-import * as import3 from "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js"
+import * as import3 from "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/audio/audio.js"
 import * as import4 from "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js"
-import * as import5 from "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/audio/audio.js"
+import * as import5 from "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js"
 
 
 /**
@@ -57,6 +57,10 @@ function __wbg_get_imports() {
             const ret = arg0 === undefined;
             return ret;
         },
+        __wbg___wbindgen_jsval_eq_4e8c38722cb8ff51: function(arg0, arg1) {
+            const ret = arg0 === arg1;
+            return ret;
+        },
         __wbg___wbindgen_throw_ea4887a5f8f9a9db: function(arg0, arg1) {
             throw new Error(getStringFromWasm0(arg0, arg1));
         },
@@ -69,6 +73,10 @@ function __wbg_get_imports() {
         }, arguments); },
         __wbg_cend_73da46e2da7fc397: function(arg0) {
             const ret = cend(arg0 >>> 0);
+            return ret;
+        },
+        __wbg_checkurl_866fdf67c9dbc274: function(arg0, arg1) {
+            const ret = checkurl(getStringFromWasm0(arg0, arg1));
             return ret;
         },
         __wbg_gamepad_axisnm_a839315269a1c241: function(arg0) {
@@ -242,6 +250,9 @@ function __wbg_get_imports() {
             const ret = Reflect.set(arg0, arg1, arg2);
             return ret;
         }, arguments); },
+        __wbg_set_val_5346c05c1b70b564: function(arg0, arg1, arg2, arg3) {
+            set_val(getStringFromWasm0(arg0, arg1), getStringFromWasm0(arg2, arg3));
+        },
         __wbg_setdrawable_0d35bb1fc5ccad65: function(arg0, arg1, arg2) {
             setdrawable(arg0 >>> 0, arg1 >>> 0, arg2);
         },
@@ -311,12 +322,12 @@ function __wbg_get_imports() {
             return ret;
         },
         __wbindgen_cast_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 397, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 392, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
             const ret = makeMutClosure(arg0, arg1, wasm_bindgen_146a1ee69a2865f6___convert__closures_____invoke___wasm_bindgen_146a1ee69a2865f6___JsValue__core_37adf5fa73ae8b92___result__Result_____wasm_bindgen_146a1ee69a2865f6___JsError___true_);
             return ret;
         },
         __wbindgen_cast_0000000000000002: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 274, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 37, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
             const ret = makeMutClosure(arg0, arg1, wasm_bindgen_146a1ee69a2865f6___convert__closures_____invoke_______true_);
             return ret;
         },
@@ -345,9 +356,9 @@ function __wbg_get_imports() {
         "./schnellwerke_bg.js": import0,
         "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js": import1,
         "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js": import2,
-        "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js": import3,
+        "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/audio/audio.js": import3,
         "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js": import4,
-        "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/audio/audio.js": import5,
+        "./snippets/schnellwerke-30ed2f676ded1e7a/src/engine/render/gauss.js": import5,
     };
 }
 
