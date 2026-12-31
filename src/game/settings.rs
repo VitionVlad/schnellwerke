@@ -38,7 +38,7 @@ pub async fn load_settings(session: &mut GameSession) {
     let text = String::from_utf8(readfs(SETTINGS_PATH).await).unwrap_or_default();
     let parsed = JsonF::from_text(&text);
 
-    let mut nr = (session.eng.render.resolution_x, session.eng.render.resolution_y);
+    let nr = (session.eng.render.resolution_x, session.eng.render.resolution_y);
 
     for option in &parsed.other_nodes {
         match option.name.as_str() {

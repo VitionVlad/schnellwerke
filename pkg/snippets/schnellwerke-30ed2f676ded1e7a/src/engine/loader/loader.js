@@ -2,11 +2,8 @@ export async function checkurl(path) {
     if(localStorage.getItem(path) !== null){
         return true;
     }
-    const str = await fetch(path).then( r => r.bytes());
-    if(str.length > 0){
-        return true;
-    }
-    return false;
+    const str = await fetch(path).then( r => r.ok);
+    return str;
 }
 
 export async function openfs(path){

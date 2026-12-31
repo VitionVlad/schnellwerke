@@ -16,7 +16,7 @@ extern "C" {
 }
 
 pub async fn initialize() -> GameSession {
-    let mut eng = Engine::new(crate::engine::render::render::RenderDebug::OnlyInit).await;
+    let mut eng = Engine::new("/src/engine/render/gauss-render.js".to_string(), crate::engine::render::render::RenderDebug::OnlyInit).await;
     eng.render.set_title("Project Tactica!");
 
     //let icon = ImageAsset::other_load("assets/icon.png");

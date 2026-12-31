@@ -36,9 +36,9 @@ pub struct Engine {
 }
 
 impl Engine {
-    pub async fn new(debug: RenderDebug) -> Engine {
+    pub async fn new(worker_url: String, debug: RenderDebug) -> Engine {
         let webworker = WebOptions{
-            worker_url: Some("/src/engine/render/gauss-render.js".to_string()),
+            worker_url: Some(worker_url),
             transport: Some("auto".to_string()),
             pacing: Some("auto".to_string()),
             dpr: Some(1.0),
